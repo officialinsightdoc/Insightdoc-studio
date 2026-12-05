@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>InsightDoc Studio Pro</title>
+<style>
+  :root{--bg:#070a0f;--panel:#0e141c;--card:#131b26;--line:rgba(255,255,255,.09);--txt:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--red:#ef233c;--green:#10b981;--gold:#f59e0b}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100dvh;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif}
+  .hidden{display:none!important;pointer-events:none!important}
+  svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+  /* CHAT VIEW */
+  #chat-view{display:flex;flex-direction:column;width:100%;height:100dvh;background:radial-gradient(circle at 50% 0%,#0f1f2e 0%,var(--bg) 50%)}
+  .top-bar{flex-shrink:0;height:56px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:rgba(7,10,15,.94);position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:-.01em}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#ef233c,#991b1b);display:grid;place-items:center;font-weight:900;font-size:13px;letter-spacing:.04em}
+  .pill-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);font-size:12px;font-weight:600;cursor:pointer}
+  .pill-btn.active{border-color:var(--accent);background:rgba(56,189,248,.14);color:#7dd3fc}
+
+  #chat-feed{flex:1;overflow-y:auto;padding:16px 14px 24px;display:flex;flex-direction:column;gap:14px}
+  .msg{display:flex;flex-direction:column;gap:8px;max-width:100%}
+  .msg.user{align-items:flex-end}
+  .msg.ai{align-items:flex-start}
+  .bubble{max-width:92%;padding:13px 15px;border-radius:14px;font-size:13.5px;line-height:1.52}
+  .msg.user .bubble{background:#0284c7;color:#fff;border-bottom-right-radius:4px;font-weight:500}
+  .msg.ai .bubble{width:100%;max-width:100%;background:var(--panel);border:1px solid var(--line);color:#e2e8f0;border-bottom-left-radius:4px}
+
+  .quick-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .q-chip{padding:7px 12px;border-radius:8px;border:1px solid rgba(56,189,248,.28);background:rgba(56,189,248,.07);color:#bae6fd;font-size:12px;font-weight:600;cursor:pointer}
+
+  .plan-toolbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .plan-grid{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  .el-card{padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+  .el-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+  .el-hindi{font-size:13px;color:#fff;line-height:1.42}
+  .el-prompt{font-size:11.5px;color:var(--muted);background:rgba(0,0,0,.35);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.06);line-height:1.4}
+  .el-thumb{width:64px;height:64px;object-fit:contain;border-radius:8px;background:#080c11;border:1px solid var(--line);display:none}
+  .el-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .mini-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-size:11.5px;font-weight:600;cursor:pointer}
+  .mini-btn.ok{border-color:rgba(16,185,129,.6);background:rgba(16,185,129,.16);color:#6ee7b7}
+
+  .bottom-dock{flex-shrink:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(7,10,15,.96);border-top:1px solid var(--line);display:flex;align-items:flex-end;gap:8px}
+  .chat-pill{flex:1;display:flex;align-items:center;gap:6px;padding:5px 6px 5px 14px;border-radius:14px;background:var(--panel);border:1px solid rgba(255,255,255,.14)}
+  #chat-input{flex:1;background:transparent;border:none;outline:none;color:#fff;font-size:14px;max-height:84px;resize:none;line-height:1.35;padding:6px 0}
+  .send-btn{width:36px;height:36px;border-radius:10px;border:none;flex-shrink:0;background:#fff;color:#070a0f;display:grid;place-items:center;cursor:pointer}
+  .preview-nav-btn{flex-shrink:0;height:48px;padding:0 15px;border-radius:14px;border:none;background:var(--red);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
+  /* STUDIO VIEW */
+  #studio-view{width:100%;height:100dvh;overflow-y:auto;background:var(--bg);padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+  .stage-box{width:100%;height:48vh;min-height:270px;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(circle at center,#0d1b28 0%,#05070a 100%);border-bottom:1px solid var(--line)}
+  #render-canvas{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.8)}
+  .studio-scroll-body{max-width:540px;margin:0 auto;padding:16px 14px;display:flex;flex-direction:column;gap:16px}
+  .studio-card{padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+  .card-title{font-weight:800;font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+  .s-btn{width:100%;padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-weight:700;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+  .s-btn:disabled{opacity:.45}
+  .s-btn.primary{background:#fff;color:#070a0f;border:none}
+  .s-btn.amber{background:var(--gold);color:#090500;border:none}
+  .s-btn.red{background:var(--red);color:#fff;border:none}
+  .s-btn.green{background:#059669;border-color:#10b981;color:#fff}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #studio-status{font-size:12px;color:#6ee7b7;font-weight:600;line-height:1.4}
+
+  /* WAVEFORM TIMELINE */
+  #wave-canvas{width:100%;height:74px;border-radius:10px;background:#060a0f;border:1px solid var(--line);display:block}
+  .beat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .beat-pill{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;border-radius:10px;background:#080c12;border:1px solid var(--line);font-family:monospace;font-size:11px}
+  .beat-pill button{border:none;border-radius:6px;padding:4px 7px;background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer}
+  .beat-pill .bp-play{background:rgba(56,189,248,.22);color:#7dd3fc}
+
+  #fs-stage{position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:center;justify-content:center}
+  #fs-canvas{width:100%;height:100%;object-fit:contain}
+  #preview-back{position:fixed;top:14px;left:14px;z-index:95;padding:9px 14px;border-radius:8px;background:rgba(7,10,15,.84);border:1px solid rgba(255,255,255,.28);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
+
+  .modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,6,10,.88);backdrop-filter:blur(16px)}
+  .modal-card{width:100%;max-width:400px;border-radius:18px;padding:18px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+  .modal-card input,.modal-card select{width:100%;padding:11px 12px;border-radius:10px;background:#070a0f;border:1px solid rgba(255,255,255,.16);color:#fff;font-size:13px}
+  .bar-bg{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--red),var(--gold),var(--accent))}
+</style>
+</head>
+<body>
+
+<!-- ==================== VIEW 1: AI DIRECTOR CHAT ==================== -->
+<div id="chat-view">
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">ID</div>
+      <div>
+        <div>InsightDoc Studio</div>
+        <div style="font-size:10.5px;color:#f59e0b;font-weight:600" id="model-badge">Initializing...</div>
+      </div>
+    </div>
+    <button class="pill-btn" id="open-settings">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+      API Key &amp; Logo
+    </button>
+  </header>
+
+  <main id="chat-feed">
+    <div class="msg ai"><div class="bubble">
+      <b>InsightDoc Pro Studio Ready.</b><br><br>
+      1. Open <b>API Key &amp; Logo</b> above to save your Gemini API Key and Channel Logo.<br>
+      2. Enter any topic below. The AI Director will plan <b>15-18 fast-cut scenes</b> with <b>motion-graphic overlays</b> (arrows, highlight circles, click cursors, charts) and detailed <b>Nano Banana prompts</b>.<br>
+      3. Generate your images in Flow/Gemini, upload them into the scene cards, and tap <b>Preview</b> to sync voice and export in 60FPS.
+      <div class="quick-chips">
+        <button class="q-chip" data-q="Create a 16-scene fast-cut Hindi documentary on Ratan Tata's Jaguar Land Rover comeback with detailed Nano Banana prompts and motion graphic overlays">Ratan Tata Comeback</button>
+        <button class="q-chip" data-q="Create a 16-scene fast-cut Hindi documentary on East India Company ($7.9T empire) with detailed Nano Banana prompts">East India Company</button>
+        <button class="q-chip" data-q="Create a 15-scene fast-cut Hindi documentary on Bitcoin's secret history and 21M limit with detailed prompts">Bitcoin Secret</button>
+      </div>
+    </div></div>
+  </main>
+
+  <footer class="bottom-dock">
+    <div class="chat-pill">
+      <textarea id="chat-input" rows="1" placeholder="Enter topic or scene edit instruction..."></textarea>
+      <button class="send-btn" id="send-btn" aria-label="Send">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </div>
+    <button class="preview-nav-btn" id="go-preview">
+      <svg class="ico" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg>
+      Preview
+    </button>
+  </footer>
+</div>
+
+<!-- ==================== VIEW 2: SCROLLABLE PRO STUDIO ==================== -->
+<div id="studio-view" class="hidden">
+  <header class="top-bar">
+    <button class="pill-btn" id="back-to-chat">Back to Chat</button>
+    <div style="display:flex;gap:6px">
+      <button class="pill-btn active" id="q-1080">1080p 60FPS</button>
+      <button class="pill-btn" id="q-2k">2K 60FPS</button>
+    </div>
+  </header>
+
+  <div class="stage-box"><canvas id="render-canvas" width="1080" height="1920"></canvas></div>
+
+  <div class="studio-scroll-body">
+    <div class="studio-card">
+      <div class="card-title">1. Voiceover &amp; Exact Waveform Sync</div>
+      <div id="studio-status">Generate Hindi voiceover or upload audio to sync scenes.</div>
+      <button class="s-btn amber" id="gen-voice-btn">Generate Pure Hindi Voice &amp; Auto-Sync</button>
+      <div class="row-2">
+        <button class="s-btn" id="upload-audio-btn">Upload Audio</button>
+        <button class="s-btn" id="resync-btn">Auto Re-Sync</button>
+      </div>
+      <a class="s-btn green hidden" id="dl-wav" download="InsightDoc_Voice.wav">Download Voiceover (.WAV)</a>
+    </div>
+
+    <div class="studio-card">
+      <div class="card-title">2. Live Waveform &amp; Cut Calibration</div>
+      <canvas id="wave-canvas" width="700" height="110"></canvas>
+      <div class="row-2">
+        <button class="s-btn primary" id="live-sync-btn">Play Audio to Mark Cuts</button>
+        <button class="s-btn red" id="mark-cut-btn" disabled>Mark Next Cut (0/0)</button>
+      </div>
+      <div class="beat-grid" id="beat-strip"></div>
+    </div>
+
+    <div class="studio-card">
+      <div class="card-title">3. Fullscreen Preview &amp; 60FPS Export</div>
+      <button class="s-btn primary" id="play-fs-btn">Play Fullscreen Preview</button>
+      <button class="s-btn red" id="render-btn">Render &amp; Export 60FPS Video</button>
+      <a id="manual-dl" class="s-btn green hidden" download="InsightDoc_60FPS.mp4">Save Rendered Video to Device</a>
+    </div>
+  </div>
+</div>
+
+<div id="fs-stage" class="hidden"><canvas id="fs-canvas" width="1080" height="1920"></canvas><button id="preview-back">Exit Preview</button></div>
+
+<div id="settings-modal" class="modal hidden"><div class="modal-card">
+  <div style="font-weight:800;font-size:18px;color:#fff">Studio Settings</div>
+  <label style="font-size:12px;color:var(--muted);font-weight:600">Gemini API Key (<a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent)">Get Free Key</a>)</label>
+  <input type="password" id="api-key" placeholder="Paste Gemini Key (AIza...)" />
+  <label style="font-size:12px;color:var(--muted);font-weight:600">Narrator Voice</label>
+  <select id="voice-name"><option value="Charon">Charon (Deep Documentary)</option><option value="Orus">Orus (Crisp Narrator)</option><option value="Fenrir">Fenrir (Bold &amp; Intense)</option></select>
+  <label style="font-size:12px;color:var(--muted);font-weight:600">Channel Logo (Outro Medallion — Saved Permanently)</label>
+  <button class="s-btn" id="logo-btn">Upload Channel Logo</button>
+  <button class="s-btn primary" id="close-settings">Save &amp; Close</button>
+</div></div>
+
+<div id="render-hud" class="modal hidden"><div class="modal-card" style="text-align:center">
+  <div style="font-weight:800;font-size:18px;color:#fff">Rendering 60FPS Video</div>
+  <div style="font-size:13px;font-weight:700;color:var(--accent)" id="render-label">0%</div>
+  <div class="bar-bg"><div class="bar-fill" id="render-bar"></div></div>
+</div></div>
+
+<input type="file" id="img-picker" accept="image/*" hidden />
+<input type="file" id="logo-picker" accept="image/*" hidden />
+<input type="file" id="audio-file" accept="audio/*" hidden />
+
+<script>
+window.onerror = function(m, u, l) {
+  var b = document.getElementById('model-badge');
+  if (b) { b.style.color = '#ef233c'; b.textContent = 'Error L' + l + ': ' + m; }
+};
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const badge = $('model-badge');
+  const canvas = $('render-canvas'), ctx = canvas.getContext('2d', { alpha: false });
+  const fsCanvas = $('fs-canvas'), fsCtx = fsCanvas.getContext('2d', { alpha: false });
+  const LW = 1080, LH = 1920; let quality = '1080';
+
+  try { const k = localStorage.getItem('gemini_studio_key'); if (k) $('api-key').value = k; } catch (_) {}
+
+  let scenes = [
+    { hindi_line: 'दुनिया की सबसे अमीर कंपनी।', headline: 'RICHEST EMPIRE?', subtext: 'HISTORY SECRET', theme: 'teal', layout: 'kinetic_hook', fx: 'circle_focus', needs_image: false, cut_bg: true, image_prompt: '', start: 0 },
+    { hindi_line: 'ना Apple है।', headline: 'NOT APPLE', subtext: 'TECH GIANT', theme: 'teal', layout: 'hero_slash', fx: 'circle_focus', needs_image: true, element_name: 'Chrome Apple Logo', cut_bg: true, image_prompt: 'Hyper-realistic brushed chrome 3D metallic apple silhouette icon, studio rim lighting, sharp reflections, centered on pure solid white #FFFFFF background, 8k, no text', start: 2.2 },
+    { hindi_line: 'ना Amazon।', headline: 'NOT AMAZON', subtext: 'E-COMMERCE', theme: 'teal', layout: 'hero_slash', fx: 'none', needs_image: true, element_name: 'E-Commerce Box Icon', cut_bg: true, image_prompt: 'Minimalist glossy 3D orange arrow cardboard parcel icon, studio lighting, isolated on pure solid white #FFFFFF background, no text', start: 3.6 },
+    { hindi_line: 'इतिहास की सबसे ताकतवर कंपनी थी — The East India Company।', headline: 'EAST INDIA CO.', subtext: 'THE RULER', theme: 'red', layout: 'hero_cutout', fx: 'arrow_up', needs_image: true, element_name: 'British Colonial Officer', cut_bg: true, image_prompt: '18th century British East India Company governor portrait in ornate red military uniform with gold epaulettes, dramatic oil painting realism, upper body, isolated on pure solid white #FFFFFF background, no text', start: 5.0 },
+    { hindi_line: 'आज के हिसाब से इसकी कुल value थी करीब 7.9 Trillion Dollars।', headline: '$7.9 TRILLION', subtext: 'VALUATION', theme: 'teal', layout: 'big_number', fx: 'arrow_up', needs_image: false, big_num: '$7.9T', cut_bg: true, image_prompt: '', start: 9.8 },
+    { hindi_line: 'सिर्फ मसालों का व्यापार करने आई एक कंपनी।', headline: 'SPICE TRADERS', subtext: 'SEA TRADE', theme: 'teal', layout: 'hero_cutout', fx: 'pulse_ring', needs_image: true, element_name: '18th Century Warship', cut_bg: true, image_prompt: '18th century wooden three-masted British merchant warship with billowing canvas sails and gold trim, hyper-detailed, isolated on pure solid white #FFFFFF background, no text', start: 14.8 },
+    { hindi_line: 'पूरे हिंदुस्तान पर कब्ज़ा कर लिया।', headline: 'CAPTURED INDIA', subtext: 'LOCKED EMPIRE', theme: 'red', layout: 'chains_lock', fx: 'pulse_ring', needs_image: true, element_name: 'Vintage Bharat Map', cut_bg: true, image_prompt: 'Detailed antique golden and emerald relief map of historical Bharat India, crisp edges, top-down view, isolated on pure solid white #FFFFFF background', start: 19.2 },
+    { hindi_line: 'क्योंकि इसके पास खुद की 2 लाख 60 हज़ार सैनिकों की private army थी।', headline: '2,60,000 ARMY', subtext: 'PRIVATE FORCE', theme: 'red', layout: 'full_bg', fx: 'none', needs_image: true, element_name: 'Red-Coat Army Painting', cut_bg: false, image_prompt: 'Dramatic realistic historical battle painting of thousands of 18th century British red-coat soldiers marching through misty twilight under Union Jack flags, 9:16 vertical cinematic framing, no text', start: 23.0 },
+    { hindi_line: 'तीन चीज़ों ने इसे अजेय बना दिया — पैसा, राजनीति, और फूट डालो की नीति।', headline: '3 WEAPONS', subtext: 'MONEY • POLITICS • DIVIDE', theme: 'teal', layout: 'three_pillars', fx: 'click_ripple', needs_image: false, pillars: ['01 MONEY', '02 POLITICS', '03 DIVIDE & RULE'], cut_bg: true, image_prompt: '', start: 28.8 },
+    { hindi_line: 'जरा सोचिए... अगर आज एक company के पास खुद की सरकार और सेना हो।', headline: 'OWN LAWS & ARMY?', subtext: 'IMAGINE TODAY', theme: 'warm', layout: 'desk_host', fx: 'circle_focus', needs_image: true, element_name: 'Faceless Studio Host', cut_bg: true, image_prompt: 'Stylized faceless dark hoodie YouTube documentary narrator sitting at sleek black desk with broadcast podcast microphone and laptop, dramatic rim lighting, isolated on pure solid white #FFFFFF background', start: 34.8 },
+    { hindi_line: '1600 से 1757 तक साम्राज्य शिखर पर पहुंचा और 1857 की क्रांति ने इसे हिला दिया।', headline: '1757 TO 1857', subtext: 'THE GREAT REVOLT', theme: 'red', layout: 'graph_crash', fx: 'circle_focus', needs_image: true, element_name: '1857 Revolt Painting', cut_bg: false, image_prompt: 'Epic dramatic historical war painting of 1857 Indian rebellion freedom fighters charging on horseback in front of a burning red sandstone fort, cinematic volumetric smoke, 9:16 vertical, no text', start: 41.5 },
+    { hindi_line: 'जब लालच के हाथ में ताकत आती है, तो पूरी दुनिया का नक्शा बदल जाता है।', headline: 'POWER + GREED', subtext: 'REWRITES THE MAP', theme: 'red', layout: 'full_bg', fx: 'pulse_ring', needs_image: true, element_name: 'Vintage World Map', cut_bg: false, image_prompt: 'Dark moody antique golden world map parchment over deep dark ocean texture, dramatic spotlight vignette, 9:16 vertical documentary aesthetic, no text', start: 48.0 }
+  ];
+
+  let sceneImgs = new Array(28).fill(null), channelLogo = null, activeUploadIdx = -1;
+
+  const loadScript = (src) => new Promise(res => {
+    const s = document.createElement('script'); s.src = src; s.onload = () => res(true); s.onerror = () => res(false);
+    setTimeout(() => res(false), 7000); document.head.appendChild(s);
+  });
+
+  let db = null;
+  try {
+    const req = indexedDB.open('insightdoc_factory_v1', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('store');
+    req.onsuccess = () => {
+      db = req.result;
+      const g = db.transaction('store', 'readonly').objectStore('store').get('channel_logo');
+      g.onsuccess = () => {
+        if (!g.result) return;
+        const img = new Image(); img.onload = () => { channelLogo = clipCircleLogo(img); $('logo-btn').textContent = 'Channel Logo Saved (Tap to Replace)'; };
+        img.src = URL.createObjectURL(g.result);
+      };
+    };
+  } catch (_) {}
+
+  function clipCircleLogo(img) {
+    const d = Math.min(img.width, img.height, 600), c = document.createElement('canvas'); c.width = d; c.height = d;
+    const x = c.getContext('2d'); x.beginPath(); x.arc(d / 2, d / 2, d * 0.48, 0, Math.PI * 2); x.clip();
+    const sc = Math.max(d / img.width, d / img.height);
+    x.drawImage(img, (d - img.width * sc) / 2, (d - img.height * sc) / 2, img.width * sc, img.height * sc); return c;
+  }
+
+  function processCutout(img, cutBg = true) {
+    const sc = Math.min(1, 900 / Math.max(img.width, img.height)), w = Math.round(img.width * sc), h = Math.round(img.height * sc);
+    const oc = document.createElement('canvas'); oc.width = w; oc.height = h;
+    const octx = oc.getContext('2d'); octx.drawImage(img, 0, 0, w, h);
+    if (!cutBg) return oc;
+    const id = octx.getImageData(0, 0, w, h), d = id.data;
+    const isBg = (i) => d[i + 3] < 30 || (Math.min(d[i], d[i + 1], d[i + 2]) > 224 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 28);
+    const vis = new Uint8Array(w * h), q = new Int32Array(w * h); let hd = 0, tl = 0;
+    const push = (x, y) => { const p = y * w + x; if (!vis[p] && isBg(p * 4)) { vis[p] = 1; q[tl++] = p; } };
+    for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+    for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+    while (hd < tl) {
+      const p = q[hd++]; d[p * 4 + 3] = 0; const x = p % w, y = (p - x) / w;
+      if (x > 0) push(x - 1, y); if (x < w - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < h - 1) push(x, y + 1);
+    }
+    octx.putImageData(id, 0, 0); return oc;
+  }
+
+  $('open-settings').onclick = () => $('settings-modal').classList.remove('hidden');
+  $('close-settings').onclick = () => { try { localStorage.setItem('gemini_studio_key', $('api-key').value.trim()); } catch (_) {} $('settings-modal').classList.add('hidden'); };
+  $('logo-btn').onclick = () => $('logo-picker').click();
+  $('logo-picker').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    if (db) try { db.transaction('store', 'readwrite').objectStore('store').put(f, 'channel_logo'); } catch (_) {}
+    const img = new Image(); img.onload = () => { channelLogo = clipCircleLogo(img); $('logo-btn').textContent = 'Channel Logo Saved (Tap to Replace)'; };
+    img.src = URL.createObjectURL(f);
+  };
+  $('go-preview').onclick = () => { $('chat-view').classList.add('hidden'); $('studio-view').classList.remove('hidden'); applyQuality(); renderBeatStrip(); drawWave(); drawFrame(ctx, 2.5, 55); };
+  $('back-to-chat').onclick = () => { stopVO(); $('studio-view').classList.add('hidden'); $('chat-view').classList.remove('hidden'); };
+
+  function addUserBubble(text) {
+    const d = document.createElement('div'); d.className = 'msg user'; d.innerHTML = '<div class="bubble"></div>';
+    d.querySelector('.bubble').textContent = text; $('chat-feed').appendChild(d); $('chat-feed').scrollTop = $('chat-feed').scrollHeight;
+  }
+
+  function addAIBubble(txt, withCards = false) {
+    const d = document.createElement('div'); d.className = 'msg ai'; const b = document.createElement('div'); b.className = 'bubble';
+    b.innerHTML = `<div>${txt.replace(/\n/g, '<br>')}</div>`;
+    if (withCards) {
+      const needed = scenes.filter(s => s.needs_image !== false);
+      const tb = document.createElement('div'); tb.className = 'plan-toolbar';
+      const copyAll = document.createElement('button'); copyAll.className = 'mini-btn'; copyAll.textContent = `Copy All ${needed.length} Nano Banana Prompts`;
+      copyAll.onclick = () => {
+        const allTxt = scenes.map((s, i) => s.needs_image !== false ? `Scene ${i + 1} (${s.element_name}):\n${s.image_prompt}` : null).filter(Boolean).join('\n\n');
+        navigator.clipboard?.writeText(allTxt).catch(() => {});
+        copyAll.textContent = 'Copied All Prompts'; setTimeout(() => { copyAll.textContent = `Copy All ${needed.length} Nano Banana Prompts`; }, 1400);
+      };
+      tb.appendChild(copyAll); b.appendChild(tb);
+
+      const grid = document.createElement('div'); grid.className = 'plan-grid';
+      scenes.forEach((sc, i) => {
+        const need = sc.needs_image !== false;
+        const card = document.createElement('div'); card.className = 'el-card';
+        card.innerHTML = `
+          <div class="el-head"><span>Scene ${i + 1} / ${sc.layout} / FX: ${sc.fx || 'none'}</span><span>${sc.headline}</span></div>
+          <div class="el-hindi">"${sc.hindi_line}"</div>
+          ${need ? `<div class="el-prompt"><b>${sc.element_name}</b> (${sc.cut_bg ? 'Cutout PNG' : 'Full BG'}):<br>${sc.image_prompt}</div>
+          <div class="el-actions">
+            <img class="el-thumb" id="th-${i}" />
+            <button class="mini-btn" data-cp="${i}">Copy Prompt</button>
+            <button class="mini-btn ${sceneImgs[i] ? 'ok' : ''}" data-up="${i}">${sceneImgs[i] ? 'Image Uploaded' : 'Upload Image'}</button>
+          </div>` : `<div style="font-size:11px;color:#7dd3fc">Pure Motion Graphics Beat (No image upload required)</div>`}`;
+        grid.appendChild(card);
+      });
+      b.appendChild(grid);
+      grid.querySelectorAll('button[data-up]').forEach(btn => btn.onclick = () => { activeUploadIdx = +btn.dataset.up; $('img-picker').click(); });
+      grid.querySelectorAll('button[data-cp]').forEach(btn => btn.onclick = () => {
+        navigator.clipboard?.writeText(scenes[+btn.dataset.cp].image_prompt || '').catch(() => {});
+        btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy Prompt'; }, 1200);
+      });
+    }
+    d.appendChild(b); $('chat-feed').appendChild(d); $('chat-feed').scrollTop = $('chat-feed').scrollHeight; return d;
+  }
+
+  $('img-picker').onchange = (e) => {
+    const f = e.target.files[0]; if (!f || activeUploadIdx < 0) return;
+    const i = activeUploadIdx, img = new Image();
+    img.onload = () => {
+      const p = processCutout(img, scenes[i].cut_bg !== false); sceneImgs[i] = p;
+      document.querySelectorAll(`button[data-up="${i}"]`).forEach(b => { b.classList.add('ok'); b.textContent = 'Image Uploaded'; });
+      const th = $('th-' + i); if (th) { th.src = p.toDataURL('image/png'); th.style.display = 'block'; }
+    };
+    img.src = URL.createObjectURL(f); $('img-picker').value = '';
+  };
+
+  async function sendChatMessage(customText = null) {
+    const text = (customText ?? $('chat-input').value).trim(); if (!text) return;
+    const key = $('api-key').value.trim();
+    if (!key) { addAIBubble('Please open API Key & Logo above and paste your Gemini API Key first.'); $('settings-modal').classList.remove('hidden'); return; }
+    if (!customText) $('chat-input').value = '';
+    addUserBubble(text); $('send-btn').disabled = true;
+    const waitNode = addAIBubble('Planning 15-18 cinematic beats and detailed Nano Banana prompts...');
+
+    const prompt = `You are an elite Netflix/Vox Motion Graphics Director.
+Current scenes: ${JSON.stringify(scenes.map(s => ({ hindi_line: s.hindi_line, headline: s.headline, layout: s.layout })))}
+User request: "${text}"
+
+Plan a fast-cut cinematic Hindi/Hinglish documentary (14 to 20 dynamic beats, 2-4 seconds each).
+Mix pure motion-graphic beats ("needs_image": false, layouts: "kinetic_hook", "big_number", "three_pillars", "ui_click") WITH 8-12 key visual hero beats ("needs_image": true, layouts: "hero_cutout", "hero_slash", "full_bg", "floating_3d", "chains_lock", "desk_host", "graph_crash").
+For EVERY "needs_image": true scene, write a RICH, HIGHLY DETAILED 40-55 word Nano Banana image prompt specifying subject, texture, lighting, camera angle, depth, "no text", and ending with:
+- "isolated on pure solid white #FFFFFF background" if "cut_bg" is true
+- "9:16 vertical cinematic composition, dramatic dark lighting" if "cut_bg" is false.
+
+Return ONLY valid JSON:
+{"reply":"Concise Hinglish summary of the plan","update_scenes":true,"scenes":[{"hindi_line":"short punchy Hindi line","headline":"1-3 WORDS UPPERCASE","subtext":"1-2 WORDS UPPERCASE","big_num":"optional e.g. $7.9T","pillars":["optional 01 A","02 B","03 C"],"theme":"teal|red|warm","layout":"kinetic_hook|big_number|three_pillars|ui_click|graph_crash|hero_cutout|hero_slash|full_bg|floating_3d|chains_lock|desk_host","fx":"none|arrow_up|circle_focus|click_ripple|pulse_ring","needs_image":true,"element_name":"Short Asset Title","cut_bg":true,"image_prompt":"Detailed 45-word Nano Banana prompt"}]}`;
+
+    let parsed = null, err = '';
+    for (const m of ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite']) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
+        });
+        const data = await res.json();
+        if (data.error) { err = `${m}: ${data.error.message}`; continue; }
+        parsed = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/g, '').trim());
+        badge.textContent = `${m} • Connected`; break;
+      } catch (e) { err = e.message; }
+    }
+    waitNode.remove();
+    if (!parsed) { addAIBubble('API Error: ' + err); $('send-btn').disabled = false; return; }
+    if (parsed.update_scenes && Array.isArray(parsed.scenes)) {
+      scenes = parsed.scenes.map((s, i) => ({
+        hindi_line: s.hindi_line || '', headline: (s.headline || 'SCENE ' + (i + 1)).toUpperCase(), subtext: (s.subtext || '').toUpperCase(),
+        big_num: s.big_num || '', pillars: Array.isArray(s.pillars) ? s.pillars : [],
+        theme: ['teal', 'red', 'warm'].includes(s.theme) ? s.theme : 'teal', layout: s.layout || 'hero_cutout', fx: s.fx || 'none',
+        needs_image: s.needs_image !== false, element_name: s.element_name || 'Visual Asset', cut_bg: s.cut_bg !== false,
+        image_prompt: s.image_prompt || '', start: +(i * 3.6).toFixed(2)
+      }));
+      sceneImgs = new Array(scenes.length).fill(null);
+      addAIBubble(`${parsed.reply}\n\nTotal ${scenes.length} scenes planned. Copy the detailed Nano Banana prompts below, upload your generated images, then open Preview.`, true);
+    } else addAIBubble(parsed.reply || 'Done.');
+    $('send-btn').disabled = false;
+  }
+
+  $('send-btn').onclick = () => sendChatMessage();
+  $('chat-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); } });
+  document.querySelectorAll('.q-chip').forEach(c => c.onclick = () => sendChatMessage(c.dataset.q));
+
+  // ==================== VOICE, WAVEFORM & EXACT LIVE CUT MARKER ====================
+  let audioCtx = null, voBuffer = null, voWavBytes = null, voSource = null, running = false, liveMarkActive = false, liveMarkIdx = 1, liveStartT = 0;
+  const ensureAudio = () => { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); };
+  const stopVO = () => { if (voSource) { try { voSource.stop(); voSource.disconnect(); } catch (_) {} voSource = null; } };
+
+  function drawWave(playheadSec = -1) {
+    const wc = $('wave-canvas'), wctx = wc.getContext('2d'), W = wc.width, H = wc.height;
+    wctx.clearRect(0, 0, W, H); wctx.fillStyle = '#060a0f'; wctx.fillRect(0, 0, W, H);
+    if (!voBuffer) return;
+    const ch = voBuffer.getChannelData(0), dur = voBuffer.duration, step = Math.max(1, Math.floor(ch.length / W));
+    wctx.fillStyle = '#38bdf8';
+    for (let x = 0; x < W; x++) {
+      let pk = 0, base = Math.floor((x / W) * ch.length);
+      for (let k = 0; k < step; k += 4) pk = Math.max(pk, Math.abs(ch[Math.min(ch.length - 1, base + k)]));
+      const bh = Math.max(2, pk * H * 0.9);
+      wctx.fillRect(x, (H - bh) / 2, 1.5, bh);
+    }
+    wctx.strokeStyle = '#ef233c'; wctx.lineWidth = 2;
+    scenes.slice(1).forEach((s) => {
+      const x = (s.start / dur) * W; wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, H); wctx.stroke();
+    });
+    if (playheadSec >= 0) {
+      const px = (playheadSec / dur) * W;
+      wctx.strokeStyle = '#f59e0b'; wctx.lineWidth = 3; wctx.beginPath(); wctx.moveTo(px, 0); wctx.lineTo(px, H); wctx.stroke();
+    }
+  }
+
+  function renderBeatStrip() {
+    $('beat-strip').innerHTML = '';
+    scenes.forEach((sc, i) => {
+      const d = document.createElement('div'); d.className = 'beat-pill';
+      d.innerHTML = `<button class="bp-play" data-p="${i}">Play</button><span>#${i + 1} <b>${sc.start.toFixed(1)}s</b></span><span style="display:flex;gap:3px"><button data-i="${i}" data-d="-0.2">-</button><button data-i="${i}" data-d="0.2">+</button></span>`;
+      $('beat-strip').appendChild(d);
+    });
+    $('beat-strip').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, d = +b.dataset.d; if (i === 0) return;
+      scenes[i].start = Math.max(scenes[i - 1].start + 0.3, +(scenes[i].start + d).toFixed(2));
+      renderBeatStrip(); drawWave();
+    });
+    $('beat-strip').querySelectorAll('button[data-p]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.p; if (!voBuffer) { $('studio-status').textContent = 'Generate or upload audio first.'; return; }
+      ensureAudio(); stopVO(); voSource = audioCtx.createBufferSource(); voSource.buffer = voBuffer;
+      voSource.connect(audioCtx.destination); voSource.start(0, Math.min(scenes[i].start, Math.max(0, voBuffer.duration - 0.5)), 2.5);
+      drawFrame(ctx, scenes[i].start + 0.4, voBuffer.duration); drawWave(scenes[i].start);
+    });
+  }
+
+  // Live Interactive Cut Marker (100% Frame-Accurate Voice Matching!)
+  $('live-sync-btn').onclick = () => {
+    if (!voBuffer) { $('studio-status').textContent = 'Generate or upload audio first.'; return; }
+    ensureAudio(); stopVO();
+    if (liveMarkActive) {
+      liveMarkActive = false; $('mark-cut-btn').disabled = true; $('live-sync-btn').textContent = 'Play Audio to Mark Cuts';
+      drawWave(); return;
+    }
+    liveMarkActive = true; liveMarkIdx = 1; scenes[0].start = 0;
+    $('live-sync-btn').textContent = 'Stop Calibration';
+    $('mark-cut-btn').disabled = false;
+    $('mark-cut-btn').textContent = `Mark Scene #2 (${scenes[1]?.hindi_line.slice(0, 18) || ''}...)`;
+    voSource = audioCtx.createBufferSource(); voSource.buffer = voBuffer; voSource.connect(audioCtx.destination);
+    liveStartT = audioCtx.currentTime; voSource.start(liveStartT);
+    (function tickW() {
+      if (!liveMarkActive) return;
+      const t = audioCtx.currentTime - liveStartT;
+      drawWave(t); drawFrame(ctx, t, voBuffer.duration);
+      if (t >= voBuffer.duration) { liveMarkActive = false; $('mark-cut-btn').disabled = true; $('live-sync-btn').textContent = 'Play Audio to Mark Cuts'; return; }
+      requestAnimationFrame(tickW);
+    })();
+  };
+
+  $('mark-cut-btn').onclick = () => {
+    if (!liveMarkActive || liveMarkIdx >= scenes.length) return;
+    const t = +(audioCtx.currentTime - liveStartT).toFixed(2);
+    scenes[liveMarkIdx].start = Math.max(scenes[liveMarkIdx - 1].start + 0.35, t);
+    liveMarkIdx++;
+    renderBeatStrip();
+    if (liveMarkIdx >= scenes.length) {
+      liveMarkActive = false; stopVO(); $('mark-cut-btn').disabled = true;
+      $('mark-cut-btn').textContent = 'All Scenes Marked'; $('live-sync-btn').textContent = 'Play Audio to Mark Cuts';
+      $('studio-status').textContent = 'All cuts locked to exact voice timestamps.'; drawWave();
+    } else {
+      $('mark-cut-btn').textContent = `Mark Scene #${liveMarkIdx + 1} (${scenes[liveMarkIdx].hindi_line.slice(0, 18)}...)`;
+    }
+  };
+
+  const b64ToU8 = (b) => { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+  function pcmToWav(pcm, sr = 24000) {
+    const wav = new ArrayBuffer(44 + pcm.length), v = new DataView(wav), ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0, 'RIFF'); v.setUint32(4, 36 + pcm.length, true); ws(8, 'WAVE'); ws(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, pcm.length, true);
+    new Uint8Array(wav, 44).set(pcm); return new Uint8Array(wav);
+  }
+  function bufToWav(buf) {
+    const pcm = buf.getChannelData(0), raw = new Uint8Array(pcm.length * 2), v = new DataView(raw.buffer);
+    for (let i = 0; i < pcm.length; i++) { const s = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+    return pcmToWav(raw, buf.sampleRate);
+  }
+
+  function instantLocalSync(buf) {
+    const sr = buf.sampleRate, ch = buf.getChannelData(0), win = Math.floor(sr * 0.025), nW = Math.floor(ch.length / win), rms = new Float32Array(nW);
+    for (let w = 0; w < nW; w++) { let s = 0, b = w * win; for (let i = 0; i < win; i++) s += ch[b + i] * ch[b + i]; rms[w] = Math.sqrt(s / win); }
+    const gaps = []; let sg = -1;
+    for (let w = 0; w < nW; w++) {
+      if (rms[w] < 0.02) { if (sg === -1) sg = w; }
+      else if (sg !== -1) { if (w - sg >= 4 && sg * 0.025 > 0.6) gaps.push({ t: +(w * 0.025).toFixed(2), dur: (w - sg) * 0.025 }); sg = -1; }
+    }
+    const n = scenes.length, totC = scenes.reduce((a, s) => a + (s.hindi_line || '').length, 0) || 1;
+    let acc = 0; scenes[0].start = 0;
+    for (let i = 0; i < n - 1; i++) {
+      acc += (scenes[i].hindi_line || '').length;
+      const expected = (acc / totC) * buf.duration;
+      let best = expected, bestScore = 999;
+      for (const g of gaps) {
+        if (g.t <= scenes[i].start + 0.5) continue;
+        const dist = Math.abs(g.t - expected);
+        if (dist < 2.2) { const sc = dist - Math.min(0.6, g.dur) * 1.4; if (sc < bestScore) { bestScore = sc; best = g.t; } }
+      }
+      scenes[i + 1].start = Math.max(scenes[i].start + 0.5, +best.toFixed(2));
+    }
+    renderBeatStrip(); drawWave();
+    return `Auto-Synced (${gaps.length} speech pauses matched). Use Live Marker below for 0.01s fine tuning.`;
+  }
+
+  $('gen-voice-btn').onclick = async () => {
+    const key = $('api-key').value.trim(); if (!key) { $('settings-modal').classList.remove('hidden'); return; }
+    ensureAudio(); $('gen-voice-btn').disabled = true; $('studio-status').style.color = '#7dd3fc'; $('studio-status').textContent = 'Generating Hindi voiceover...';
+    const text = scenes.map(s => s.hindi_line.trim()).filter(Boolean).join('\n\n');
+    let part = null, err = '';
+    for (const m of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts']) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: $('voice-name').value } } } } })
+        });
+        const data = await res.json(); if (data.error) { err = data.error.message; continue; }
+        const p = data?.candidates?.[0]?.content?.parts?.find(x => x.inlineData?.data); if (p) { part = p.inlineData; break; }
+      } catch (e) { err = e.message; }
+    }
+    if (!part) { $('studio-status').style.color = '#ef233c'; $('studio-status').textContent = 'Error: ' + err; $('gen-voice-btn').disabled = false; return; }
+    const raw = b64ToU8(part.data), mime = (part.mimeType || '').toLowerCase();
+    voWavBytes = mime.includes('wav') ? raw : pcmToWav(raw, parseInt((mime.match(/rate=(\d+)/) || [])[1] || '24000', 10));
+    voBuffer = await audioCtx.decodeAudioData(voWavBytes.buffer.slice(0));
+    $('dl-wav').href = URL.createObjectURL(new Blob([voWavBytes], { type: 'audio/wav' })); $('dl-wav').classList.remove('hidden');
+    $('studio-status').style.color = '#6ee7b7'; $('studio-status').textContent = `(${voBuffer.duration.toFixed(1)}s) ` + instantLocalSync(voBuffer);
+    $('gen-voice-btn').disabled = false;
+  };
+  $('upload-audio-btn').onclick = () => $('audio-file').click();
+  $('audio-file').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return; ensureAudio();
+    voBuffer = await audioCtx.decodeAudioData(await f.arrayBuffer()); voWavBytes = bufToWav(voBuffer);
+    $('studio-status').textContent = `(${voBuffer.duration.toFixed(1)}s) ` + instantLocalSync(voBuffer);
+  };
+  $('resync-btn').onclick = () => { if (voBuffer) $('studio-status').textContent = instantLocalSync(voBuffer); };
+
+  const applyQuality = () => { const w = quality === '2k' ? 1440 : 1080, h = quality === '2k' ? 2560 : 1920; canvas.width = w; canvas.height = h; fsCanvas.width = w; fsCanvas.height = h; };
+  $('q-1080').onclick = () => { quality = '1080'; $('q-1080').classList.add('active'); $('q-2k').classList.remove('active'); applyQuality(); };
+  $('q-2k').onclick = () => { quality = '2k'; $('q-2k').classList.add('active'); $('q-1080').classList.remove('active'); applyQuality(); };
+
+  function scheduleSFX(tc, dest, voDur) {
+    const boom = w => { const o = tc.createOscillator(), g = tc.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(104, w); o.frequency.exponentialRampToValueAtTime(30, w + 0.55); g.gain.setValueAtTime(0.22, w); g.gain.exponentialRampToValueAtTime(0.001, w + 0.6); o.connect(g).connect(dest); o.start(w); o.stop(w + 0.62); };
+    const whip = w => { const len = Math.floor(tc.sampleRate * 0.2), b = tc.createBuffer(1, len, tc.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI); const s = tc.createBufferSource(); s.buffer = b; const f = tc.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(520, w); f.frequency.exponentialRampToValueAtTime(2200, w + 0.18); const g = tc.createGain(); g.gain.setValueAtTime(0.1, w); g.gain.exponentialRampToValueAtTime(0.001, w + 0.2); s.connect(f).connect(g).connect(dest); s.start(w); };
+    const base = tc instanceof OfflineAudioContext ? 0 : tc.currentTime;
+    scenes.forEach((sc, i) => { if (i > 0) whip(base + sc.start); if (sc.theme === 'red' || sc.layout === 'chains_lock') boom(base + sc.start); });
+    boom(base + voDur);
+  }
+
+  // ==================== PRO MOTION GRAPHICS & FX OVERLAY ENGINE ====================
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeSpring = t => { t = clamp(t, 0, 1); return 1 - Math.pow(2, -10 * t) * Math.cos((t * 10 - 0.75) * (2 * Math.PI) / 3); };
+  function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function drawTxt(c, txt, x, y, sz, col = '#fff', glow = null, al = 'center') { c.save(); c.font = `900 ${sz}px Impact,sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; if (glow) { c.shadowColor = glow; c.shadowBlur = 32; } else { c.shadowColor = 'rgba(0,0,0,.92)'; c.shadowBlur = 24; c.shadowOffsetY = 9; } c.fillStyle = col; c.fillText(txt, x, y); c.restore(); }
+  function drawImg(c, img, cx, cy, mw, mh, rot = 0, bl = null) {
+    if (!img) return; const sc = Math.min(mw / img.width, mh / img.height), dw = img.width * sc, dh = img.height * sc;
+    c.save(); c.translate(cx, cy); c.rotate(rot);
+    if (bl) { const g = c.createRadialGradient(0, 0, dw * .08, 0, 0, Math.max(dw, dh) * .72); g.addColorStop(0, bl); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, Math.max(dw, dh) * .72, 0, Math.PI * 2); c.fill(); }
+    c.shadowColor = 'rgba(0,0,0,.88)'; c.shadowBlur = 32; c.shadowOffsetY = 14; c.drawImage(img, -dw / 2, -dh / 2, dw, dh); c.restore();
+  }
+  function drawCover(c, img, al = 0.65, tint = 'rgba(4,24,34,.48)', z = 1) { if (!img) return; const sc = Math.max(LW / img.width, LH / img.height) * z, dw = img.width * sc, dh = img.height * sc; c.save(); c.globalAlpha = al; c.drawImage(img, (LW - dw) / 2, (LH - dh) / 2, dw, dh); c.globalAlpha = 1; c.fillStyle = tint; c.fillRect(0, 0, LW, LH); c.restore(); }
+  function drawIronChain(c, x1, y1, x2, y2, p) { if (p <= 0) return; const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy), n = Math.floor((d * p) / 52); c.save(); c.translate(x1, y1); c.rotate(Math.atan2(dy, dx)); for (let i = 0; i < n; i++) { c.beginPath(); if (i % 2 === 0) { c.roundRect(i * 52, -16, 42, 32, 14); c.strokeStyle = '#cbd5e1'; c.lineWidth = 8; c.stroke(); } else { c.roundRect(i * 52 + 4, -8, 36, 16, 8); c.fillStyle = '#94a3b8'; c.fill(); } } c.restore(); }
+  function drawPadlock(c, cx, cy, sc, sp, rf) { c.save(); c.translate(cx, cy); c.scale(sc, sc); const sy = -75 - (1 - easeOut(sp)) * 48; c.beginPath(); c.arc(0, sy, 54, Math.PI, 0, false); c.lineTo(54, sy + 55); c.moveTo(-54, sy); c.lineTo(-54, sy + 55); c.strokeStyle = '#e2e8f0'; c.lineWidth = 22; c.lineCap = 'round'; c.stroke(); roundRect(c, -92, -32, 184, 152, 26); c.fillStyle = '#1e293b'; c.fill(); c.lineWidth = 4; c.strokeStyle = rf ? '#ff2e4c' : '#94a3b8'; c.stroke(); c.fillStyle = '#ff1f3d'; c.beginPath(); c.arc(0, 32, 18, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(-10, 42); c.lineTo(10, 42); c.lineTo(15, 82); c.lineTo(-15, 82); c.closePath(); c.fill(); c.restore(); }
+
+  // MOTION-GRAPHIC VECTOR OVERLAYS (Arrows, Circles, Click Cursor, Pulse Rings!)
+  function drawMotionOverlay(c, fx, p, t) {
+    if (!fx || fx === 'none') return;
+    c.save();
+    if (fx === 'circle_focus') {
+      const ang = -Math.PI * 0.5 + easeOut(clamp(p / 0.55, 0, 1)) * Math.PI * 2.08;
+      c.strokeStyle = '#fbbf24'; c.lineWidth = 9; c.lineCap = 'round'; c.shadowColor = '#fbbf24'; c.shadowBlur = 24;
+      c.beginPath(); c.ellipse(LW / 2, 820, 340, 290, -0.08, -Math.PI * 0.5, ang); c.stroke();
+    } else if (fx === 'arrow_up') {
+      const ap = easeOut(clamp(p / 0.5, 0, 1));
+      c.strokeStyle = '#38bdf8'; c.lineWidth = 11; c.lineCap = 'round'; c.shadowColor = '#38bdf8'; c.shadowBlur = 26;
+      const sx = 170, sy = 1180, ex = sx + 680 * ap, ey = sy - 540 * ap;
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke();
+      if (ap > 0.7) { c.beginPath(); c.moveTo(ex - 45, ey - 10); c.lineTo(ex, ey); c.lineTo(ex - 12, ey + 45); c.stroke(); }
+    } else if (fx === 'click_ripple') {
+      const cp = clamp(p / 0.4, 0, 1), cx = 690 + (1 - cp) * 220, cy = 960 + (1 - cp) * 240;
+      if (p >= 0.35) {
+        const rp = clamp((p - 0.35) / 0.45, 0, 1);
+        c.strokeStyle = `rgba(56,189,248,${1 - rp})`; c.lineWidth = 6;
+        c.beginPath(); c.arc(690, 960, 20 + rp * 160, 0, Math.PI * 2); c.stroke();
+      }
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#070a0f'; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy + 56); c.lineTo(cx + 18, cy + 42); c.lineTo(cx + 34, cy + 68); c.lineTo(cx + 46, cy + 60); c.lineTo(cx + 30, cy + 34); c.lineTo(cx + 50, cy + 30); c.closePath();
+      c.fill(); c.stroke();
+    } else if (fx === 'pulse_ring') {
+      const r = 120 + ((t * 220) % 340);
+      c.strokeStyle = `rgba(255,31,61,${1 - (r - 120) / 340})`; c.lineWidth = 5;
+      c.beginPath(); c.arc(LW / 2, 820, r, 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawFrame(tc, t, voDur = 60) {
+    tc.save(); tc.scale(tc.canvas.width / LW, tc.canvas.height / LH);
+    const isOut = t >= voDur; let idx = 0; for (let i = scenes.length - 1; i >= 0; i--) if (t >= scenes[i].start) { idx = i; break; }
+    const sc = scenes[idx], dt = t - sc.start, bDur = idx < scenes.length - 1 ? Math.max(.7, scenes[idx + 1].start - sc.start) : Math.max(2, voDur - sc.start), p = clamp(dt / bDur, 0, 1);
+    const mode = isOut ? 'obsidian-red' : (sc.theme || 'teal');
+    const bg = tc.createRadialGradient(LW * .5, LH * .44, 60, LW * .5, LH * .5, LH * .72);
+    if (mode === 'obsidian-red') { bg.addColorStop(0, '#540a14'); bg.addColorStop(1, '#040406'); }
+    else if (mode === 'red') { bg.addColorStop(0, '#6b0f20'); bg.addColorStop(1, '#02080d'); }
+    else if (mode === 'warm') { bg.addColorStop(0, '#854212'); bg.addColorStop(1, '#04070c'); }
+    else { bg.addColorStop(0, '#125e7a'); bg.addColorStop(1, '#020a10'); }
+    tc.fillStyle = bg; tc.fillRect(0, 0, LW, LH);
+
+    if (isOut) {
+      const e = easeSpring((t - voDur) / .5);
+      if (channelLogo) drawImg(tc, channelLogo, LW / 2, 740, 480 * (.9 + .1 * e), 480 * (.9 + .1 * e), 0, 'rgba(239,35,60,.55)');
+      drawTxt(tc, 'HISTORY', LW / 2, 1120, 108, '#fff');
+      drawTxt(tc, 'NEVER LIES', LW / 2, 1235, 108, '#ef233c', 'rgba(239,35,60,.85)');
+      roundRect(tc, 190, 1345, 700, 108, 54); tc.fillStyle = 'rgba(239,35,60,.16)'; tc.fill(); tc.lineWidth = 2.5; tc.strokeStyle = 'rgba(239,35,60,.75)'; tc.stroke();
+      drawTxt(tc, 'SUBSCRIBE  •  INSIGHTDOC', LW / 2, 1402, 46, '#f8fafc');
+    } else {
+      const img = sceneImgs[idx], e = easeSpring(dt / .42), hCol = sc.theme === 'red' ? '#ff2e4c' : (sc.theme === 'warm' ? '#fde047' : '#fff'), gCol = sc.theme === 'red' ? 'rgba(255,31,61,.88)' : 'rgba(56,189,248,.65)';
+      if (sc.layout === 'kinetic_hook') {
+        drawTxt(tc, sc.subtext, LW / 2, 740 + (1 - e) * 40, 74, '#7dd3fc', 'rgba(56,189,248,.6)');
+        drawTxt(tc, sc.headline, LW / 2, 920 + (1 - e) * 40, 138, '#fde047', 'rgba(251,191,36,.72)');
+      } else if (sc.layout === 'big_number') {
+        drawTxt(tc, sc.subtext, LW / 2, 680, 52, '#7dd3fc');
+        drawTxt(tc, sc.big_num || sc.headline, LW / 2, 900, 240 * (.85 + .15 * e), '#fde047', 'rgba(251,191,36,.85)');
+        drawTxt(tc, sc.headline, LW / 2, 1130, 86, '#ff2e4c');
+      } else if (sc.layout === 'three_pillars') {
+        drawTxt(tc, sc.headline, LW / 2, 320, 106, '#fff');
+        const list = (sc.pillars && sc.pillars.length) ? sc.pillars : [sc.subtext];
+        list.forEach((pt, k) => {
+          if (p < k * 0.28) return;
+          const pe = easeSpring((p - k * 0.28) / 0.22);
+          drawTxt(tc, pt, 150 + (1 - pe) * -120, 680 + k * 270, 94, k === 2 ? '#ff2e4c' : (k === 1 ? '#7dd3fc' : '#fde047'), null, 'left');
+        });
+      } else if (sc.layout === 'ui_click') {
+        roundRect(tc, 140, 680, 800, 320, 42); tc.fillStyle = 'rgba(255,255,255,.08)'; tc.fill(); tc.lineWidth = 3; tc.strokeStyle = '#38bdf8'; tc.stroke();
+        drawTxt(tc, sc.subtext, LW / 2, 780, 44, '#7dd3fc'); drawTxt(tc, sc.headline, LW / 2, 890, 96, '#fff');
+      } else if (sc.layout === 'full_bg') { if (img) drawCover(tc, img, .72, 'rgba(6,12,18,.46)', 1.02 + p * .16); drawTxt(tc, sc.subtext, LW / 2, 340, 48, '#fde047'); drawTxt(tc, sc.headline, LW / 2, 1280 + (1 - e) * 40, 124, hCol, gCol); }
+      else if (sc.layout === 'hero_slash') { drawTxt(tc, sc.subtext, LW / 2, 260, 48, '#7dd3fc'); if (img) drawImg(tc, img, LW / 2, 820, 620, 460, 0, gCol); drawTxt(tc, sc.headline, LW / 2, 1240, 118, '#fff'); const sl = clamp((dt - .22) / .22, 0, 1); if (sl > 0) { tc.save(); tc.strokeStyle = '#ff1f3d'; tc.lineWidth = 14; tc.lineCap = 'round'; tc.beginPath(); tc.moveTo(210, 820); tc.lineTo(210 + 660 * easeOut(sl), 820); tc.stroke(); tc.restore(); } }
+      else if (sc.layout === 'floating_3d') { [[220, 420, -.18], [850, 460, .16], [220, 1440, .14], [840, 1400, -.15]].forEach(([bx, by, r], k) => { if (img) drawImg(tc, img, bx, by + Math.sin(t * 2.2 + k) * 30, 390, 220, r); }); drawTxt(tc, sc.subtext, LW / 2, 720, 44, '#7dd3fc'); drawTxt(tc, sc.headline, LW / 2, 950, 152, '#fde047', 'rgba(251,191,36,.82)'); }
+      else if (sc.layout === 'chains_lock') { if (img) drawImg(tc, img, LW / 2, 800, 920 * (.92 + .14 * easeOut(p)), 1050 * (.92 + .14 * easeOut(p)), 0, 'rgba(255,31,61,.55)'); drawIronChain(tc, 120, 420, 960, 1180, easeOut(p / .35)); drawIronChain(tc, 960, 420, 120, 1180, easeOut(p / .35)); if (p >= .12) drawPadlock(tc, LW / 2, 800, 1.05, clamp((p - .22) / .18, 0, 1), p >= .38); tc.fillStyle = `rgba(255,20,45,${.2 + Math.abs(Math.sin(t * 7)) * .14})`; tc.fillRect(0, 0, LW, LH); drawTxt(tc, sc.headline, LW / 2, 1480, 122, '#ff2e4c', 'rgba(255,31,61,.95)'); }
+      else if (sc.layout === 'desk_host') { drawTxt(tc, sc.subtext, 95, 260, 42, '#fde68a', null, 'left'); drawTxt(tc, sc.headline, 95, 430, 112, '#fde047', null, 'left'); if (img) drawImg(tc, img, LW / 2, 1280, 920, 840, 0, 'rgba(251,191,36,.38)'); tc.fillStyle = '#090d14'; tc.fillRect(0, 1650, LW, 270); }
+      else if (sc.layout === 'graph_crash') { if (img && p >= .52) drawCover(tc, img, .56, 'rgba(24,6,10,.48)', 1.04 + (p - .52) * .18); drawTxt(tc, sc.subtext, LW / 2, 280, 52, '#fde047'); tc.save(); tc.lineWidth = 12; tc.lineCap = 'round'; tc.beginPath(); tc.moveTo(150, 1080); tc.lineTo(150 + 420 * easeOut(p / .5), 1080 - 440 * easeOut(p / .5)); tc.strokeStyle = '#38bdf8'; tc.stroke(); if (p >= .5) { tc.beginPath(); tc.moveTo(570, 640); tc.lineTo(570 + 360 * easeOut((p - .5) / .45), 640 + 440 * easeOut((p - .5) / .45)); tc.strokeStyle = '#ff1f3d'; tc.stroke(); } tc.restore(); drawTxt(tc, sc.headline, LW / 2, 1420, 118, '#ff2e4c'); }
+      else { drawTxt(tc, sc.subtext, LW / 2, 270, 48, '#7dd3fc'); if (img) drawImg(tc, img, LW / 2, 830 + (1 - e) * 60, 740, 760, 0, gCol); drawTxt(tc, sc.headline, LW / 2, 1400, 118, hCol, gCol); }
+      drawMotionOverlay(tc, sc.fx, p, t);
+    }
+    tc.restore();
+  }
+
+  const exitFS = () => { running = false; stopVO(); $('fs-stage').classList.add('hidden'); try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {} };
+  $('preview-back').onclick = exitFS;
+  $('play-fs-btn').onclick = () => {
+    ensureAudio(); stopVO(); applyQuality(); $('fs-stage').classList.remove('hidden');
+    const voDur = voBuffer ? Math.max(voBuffer.duration, (scenes[scenes.length - 1]?.start || 45) + 2.5) : 50, totalDur = voDur + 3.5, t0 = audioCtx.currentTime;
+    if (voBuffer) { voSource = audioCtx.createBufferSource(); voSource.buffer = voBuffer; voSource.connect(audioCtx.destination); voSource.start(t0); }
+    scheduleSFX(audioCtx, audioCtx.destination, voDur); running = true;
+    (function loop() { if (!running) return; const t = audioCtx.currentTime - t0; drawFrame(fsCtx, t, voDur); if (t >= totalDur) { exitFS(); return; } requestAnimationFrame(loop); })();
+  };
+
+  $('render-btn').onclick = async () => {
+    ensureAudio(); stopVO(); applyQuality(); $('manual-dl').classList.add('hidden'); $('render-hud').classList.remove('hidden'); $('render-label').textContent = 'Loading Encoder...';
+    if (!window.Mp4Muxer) await loadScript('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js');
+    if (!window.WebMMuxer) await loadScript('https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/build/webm-muxer.min.js');
+    const FPS = 60, W = canvas.width, H = canvas.height, voDur = voBuffer ? Math.max(voBuffer.duration, (scenes[scenes.length - 1]?.start || 45) + 2.5) : 50, totalDur = voDur + 3.5, totalFrames = Math.ceil(totalDur * FPS), sr = 48000;
+    const offCtx = new OfflineAudioContext(2, Math.ceil(totalDur * sr), sr);
+    if (voBuffer) { const s = offCtx.createBufferSource(); s.buffer = voBuffer; s.connect(offCtx.destination); s.start(0); }
+    scheduleSFX(offCtx, offCtx.destination, voDur); const mixed = await offCtx.startRendering();
+
+    let vCfg = null, useMp4 = false, aCfg = null, aMux = '';
+    if (typeof VideoEncoder !== 'undefined' && (window.Mp4Muxer || window.WebMMuxer)) {
+      const bps = quality === '2k' ? 20e6 : 12e6;
+      for (const vt of [{ c: 'avc1.4d002a', m: true }, { c: 'avc1.42002a', m: true }, { c: 'vp09.00.41.08', m: false }]) {
+        try { const r = await VideoEncoder.isConfigSupported({ codec: vt.c, width: W, height: H, bitrate: bps, framerate: FPS }); if (r.supported) { vCfg = r.config; useMp4 = vt.m; break; } } catch (_) {}
+      }
+      if (vCfg && typeof AudioEncoder !== 'undefined') {
+        for (const at of (useMp4 ? [{ c: 'mp4a.40.2', x: 'aac' }, { c: 'opus', x: 'opus' }] : [{ c: 'opus', x: 'opus' }])) {
+          try { const r = await AudioEncoder.isConfigSupported({ codec: at.c, sampleRate: sr, numberOfChannels: 2, bitrate: 160000 }); if (r.supported) { aCfg = r.config; aMux = at.x; break; } } catch (_) {}
+        }
+      }
+    }
+    if (vCfg && ((useMp4 && window.Mp4Muxer) || (!useMp4 && window.WebMMuxer))) {
+      const target = useMp4 ? new Mp4Muxer.ArrayBufferTarget() : new WebMMuxer.ArrayBufferTarget();
+      const muxer = useMp4 ? new Mp4Muxer.Muxer({ target, video: { codec: 'avc', width: W, height: H }, audio: aCfg ? { codec: aMux, numberOfChannels: 2, sampleRate: sr } : undefined, fastStart: 'in-memory' }) : new WebMMuxer.Muxer({ target, video: { codec: 'V_VP9', width: W, height: H, frameRate: FPS }, audio: aCfg ? { codec: 'A_OPUS', numberOfChannels: 2, sampleRate: sr } : undefined });
+      const vEnc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: console.error }); vEnc.configure(vCfg);
+      if (aCfg) {
+        const aEnc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: console.error }); aEnc.configure(aCfg);
+        const c0 = mixed.getChannelData(0), c1 = mixed.getChannelData(1);
+        for (let off = 0; off < mixed.length; off += 4096) {
+          const n = Math.min(4096, mixed.length - off), pl = new Float32Array(n * 2); pl.set(c0.subarray(off, off + n), 0); pl.set(c1.subarray(off, off + n), n);
+          const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((off / sr) * 1e6), data: pl }); aEnc.encode(ad); ad.close();
+        }
+        await aEnc.flush();
+      }
+      for (let f = 0; f < totalFrames; f++) {
+        const t = f / FPS; drawFrame(ctx, t, voDur);
+        const vf = new VideoFrame(canvas, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS) }); vEnc.encode(vf, { keyFrame: f % 120 === 0 }); vf.close();
+        if (vEnc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 12));
+        else if (f % 6 === 0) { const pct = Math.round((f / totalFrames) * 100); $('render-label').textContent = `${pct}% (${f}/${totalFrames})`; $('render-bar').style.width = pct + '%'; await new Promise(r => setTimeout(r, 0)); }
+      }
+      await vEnc.flush(); muxer.finalize();
+      const url = URL.createObjectURL(new Blob([target.buffer], { type: useMp4 ? 'video/mp4' : 'video/webm' }));
+      $('manual-dl').href = url; $('manual-dl').download = `InsightDoc_${quality}p_60FPS.${useMp4 ? 'mp4' : 'webm'}`; $('manual-dl').classList.remove('hidden'); $('render-hud').classList.add('hidden');
+      const a = document.createElement('a'); a.href = url; a.download = $('manual-dl').download; document.body.appendChild(a); a.click(); a.remove();
+    } else {
+      const dest = audioCtx.createMediaStreamDestination(), ms = audioCtx.createBufferSource(); ms.buffer = mixed; ms.connect(dest);
+      const ch = [], rec = new MediaRecorder(new MediaStream([...canvas.captureStream(60).getVideoTracks(), ...dest.stream.getAudioTracks()]), { videoBitsPerSecond: 14e6 });
+      rec.ondataavailable = e => { if (e.data.size > 0) ch.push(e.data); };
+      rec.onstop = () => { $('manual-dl').href = URL.createObjectURL(new Blob(ch, { type: rec.mimeType || 'video/webm' })); $('manual-dl').download = `InsightDoc_${quality}p.webm`; $('manual-dl').classList.remove('hidden'); $('render-hud').classList.add('hidden'); };
+      rec.start(250); const t0 = audioCtx.currentTime; ms.start(t0);
+      (function fb() { const t = audioCtx.currentTime - t0; drawFrame(ctx, t, voDur); const pct = Math.min(100, Math.round((t / totalDur) * 100)); $('render-label').textContent = `${pct}%`; $('render-bar').style.width = pct + '%'; if (t >= totalDur) { rec.stop(); return; } requestAnimationFrame(fb); })();
+    }
+  };
+
+  badge.style.color = '#10b981';
+  badge.textContent = 'Studio Active • Ready';
+})();
+</script>
+</body>
+</html>
